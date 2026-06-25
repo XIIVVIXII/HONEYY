@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arcadia Wizarding University - Persistent Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-main: #06040a;
+            --bg-card: #0e0a1a;
+            --bg-input: #151026;
+            --purple-glow: #8e4ce6;
+            --purple-muted: #331e54;
+            --accent-gold: #c5a85c;
+            --text-main: #e2def2;
+            --text-muted: #7f7999;
+            --border-thin: #1f1736;
+            --danger: #ff4a6b;
+            --blue-glow: #29b6f6;
+        }
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            font-family: 'Prompt', sans-serif; 
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            padding: 15px;
+            background-image: radial-gradient(circle at 50% 0%, #150b2b, var(--bg-main) 75%);
+            background-attachment: fixed;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; }
+
+        header { text-align: center; margin: 20px 0 30px 0; }
+        header h1 { color: var(--text-main); font-size: 22px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; }
+        header span { color: var(--accent-gold); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; display: block; margin-top: 5px; }
+
+        /* 🎛️ Navigation Tabs */
+        .nav-bar { display: flex; gap: 8px; margin-bottom: 25px; justify-content: center; flex-wrap: wrap; }
+        .nav-btn {
+            flex: 1; min-width: 120px; max-width: 200px; padding: 12px 10px; background-color: transparent;
+            border: 1px solid var(--border-thin); color: var(--text-muted); font-size: 13px;
+            cursor: pointer; border-radius: 6px; transition: all 0.25s ease; text-align: center;
+        }
+        .nav-btn:hover { color: var(--text-main); border-color: rgba(142, 76, 230, 0.4); }
+        .nav-btn.active {
+            background-color: rgba(142, 76, 230, 0.08); color: #fff; border-color: var(--purple-glow);
+            box-shadow: 0 0 12px rgba(142, 76, 230, 0.2);
+        }
+
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .panel { background-color: var(--bg-card); border: 1px solid var(--border-thin); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+        .panel-title { font-size: 15px; font-weight: 500; color: var(--accent-gold); margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-thin); }
+
+        /* 📊 ตารางแสดงผล */
+        .data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        .data-table th, .data-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border-thin); }
+        .data-table th { background-color: transparent; color: var(--text-muted); font-weight: 400; font-size: 12px; text-transform: uppercase; }
+        .data-table tr:last-child td { border-bottom: none; }
+        .data-table tr:hover { background-color: rgba(255, 255, 255, 0.01); }
+
+        /* 🔮 Dropdown คัดกรองประเภท และกล่องค้นหา */
+        .search-filter-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-dropdown-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+            max-width: 320px;
+        }
+
+        .search-input-wrapper {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .dropdown-trigger-btn {
+            width: 100%; padding: 11px 16px; background-color: var(--bg-input); border: 1px solid var(--border-thin);
+            color: var(--text-main); border-radius: 8px; font-size: 13px; cursor: pointer;
+            text-align: left; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s ease;
+        }
+
+        .dropdown-trigger-btn:hover, .dropdown-trigger-btn.active {
+            border-color: var(--purple-glow); box-shadow: 0 0 10px rgba(142, 76, 230, 0.15);
+        }
+
+        .dropdown-arrow-icon { font-size: 10px; color: var(--accent-gold); transition: transform 0.25s ease; }
+        .dropdown-trigger-btn.active .dropdown-arrow-icon { transform: rotate(180deg); }
+
+        .dropdown-menu-list {
+            position: absolute; top: calc(100% + 6px); left: 0; right: 0; background-color: var(--bg-card);
+            border: 1px solid var(--purple-glow); border-radius: 8px; list-style: none; overflow: hidden; z-index: 99;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8); max-height: 0; opacity: 0; pointer-events: none;
+            transition: max-height 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+        }
+
+        .dropdown-menu-list.open { max-height: 350px; opacity: 1; pointer-events: auto; }
+        .dropdown-option-item { width: 100%; padding: 11px 16px; background: transparent; border: none; color: var(--text-muted); text-align: left; font-size: 13px; cursor: pointer; transition: all 0.15s ease; }
+        .dropdown-option-item:hover { background-color: rgba(142, 76, 230, 0.08); color: #fff; }
+        .dropdown-option-item.selected { color: var(--accent-gold); background-color: rgba(195, 164, 76, 0.05); font-weight: 500; }
+
+        /* 🖥️ Layout แผงควบคุมระบบหลังบ้าน */
+        .admin-layout-wrapper { display: flex; flex-direction: column; gap: 15px; }
+        .admin-row-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        @media (min-width: 850px) { .admin-row-grid { grid-template-columns: 1.8fr 1.2fr; } }
+        
+        /* สไตล์สำหรับหัวข้อซ่อนรูป (Accordion) ในระบบหลังบ้าน */
+        .admin-section { margin-bottom: 5px; border: 1px solid var(--border-thin); border-radius: 8px; background: rgba(0,0,0,0.1); overflow: hidden; transition: all 0.25s ease; }
+        
+        .admin-section-header {
+            padding: 15px 18px;
+            background: rgba(142, 76, 230, 0.03);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s;
+        }
+        .admin-section-header:hover {
+            background: rgba(142, 76, 230, 0.08);
+        }
+        .admin-section-header h3 { font-size: 14px; font-weight: 500; color: var(--text-main); display: flex; align-items: center; gap: 6px; margin-bottom: 0; }
+        .admin-section-toggle-icon { font-size: 11px; color: var(--accent-gold); transition: transform 0.25s ease; }
+        
+        .admin-section-content {
+            padding: 18px;
+            border-top: 1px solid var(--border-thin);
+            display: none;
+            background: rgba(0, 0, 0, 0.15);
+        }
+        .admin-section.open .admin-section-content { display: block; }
+        .admin-section.open .admin-section-toggle-icon { transform: rotate(180deg); }
+
+        .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 15px; }
+        .form-group { flex: 1; min-width: 120px; display: flex; flex-direction: column; gap: 6px; }
+        label { font-size: 11.5px; color: var(--text-muted); }
+        
+        input, select { padding: 10px 12px; background: var(--bg-input); border: 1px solid var(--border-thin); border-radius: 6px; color: #fff; font-size: 13px; width: 100%; }
+        input:focus, select:focus { border-color: var(--purple-glow); outline: none; }
+
+        .btn { padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 13px; transition: 0.2s; white-space: nowrap; }
+        .btn-add { background: var(--purple-muted); border: 1px solid var(--purple-glow); color: #fff; }
+        .btn-add:hover { background: var(--purple-glow); }
+        .btn-del { background: transparent; color: var(--text-muted); border: 1px solid var(--border-thin); padding: 4px 10px; font-size: 11px; border-radius: 4px; }
+        .btn-del:hover { border-color: var(--danger); color: var(--danger); background: rgba(255, 74, 107, 0.05); }
+
+        /* Badges & Tags */
+        .day-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; text-align: center; color: #fff; width: 75px; font-weight: 500; }
+        .day-จันทร์ { background: #c2952b; color: #000; }
+        .day-อังคาร { background: #b83f73; }
+        .day-พุธ { background: #1c8c3e; }
+        .day-พฤหัสบดี { background: #bd5d11; }
+        .day-ศุกร์ { background: #1a87b8; color: #000; }
+        .day-เสาร์ { background: #6830b0; }
+        .day-อาทิตย์ { background: #b03225; }
+
+        .cat-badge { background: rgba(142, 76, 230, 0.08); color: var(--accent-gold); padding: 3px 8px; border-radius: 4px; font-size: 11px; border: 1px solid rgba(195, 164, 76, 0.15); }
+        .emote-badge { background: rgba(41, 182, 246, 0.08); color: var(--blue-glow); padding: 3px 8px; border-radius: 4px; font-size: 11px; border: 1px solid rgba(41, 182, 246, 0.2); }
+
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .panel { padding: 15px; }
+            .form-row { flex-direction: column; align-items: stretch; }
+            .form-group { width: 100%; }
+            .btn { width: 100%; text-align: center; margin-top: 5px; }
+            .data-table th, .data-table td { padding: 10px 8px; font-size: 12.5px; }
+            .day-badge { width: 65px; font-size: 10px; }
+            .search-filter-row { flex-direction: column; align-items: stretch; gap: 10px; }
+            .filter-dropdown-wrapper { max-width: 100%; }
+            .search-input-wrapper { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Arcadia Wizarding University</h1>
+        <span>System Portal Dashboard</span>
+    </header>
+
+    <div class="nav-bar">
+        <button class="nav-btn active" id="tab-page-1" onclick="showTab('page-1')">📅 ตารางเรียน</button>
+        <button class="nav-btn" id="tab-page-2" onclick="showTab('page-2')">👗 คลังไอเทมชุด</button>
+        <button class="nav-btn" id="tab-page-4" onclick="showTab('page-4')">🎭 คลังท่าทาง</button>
+        <button class="nav-btn" id="tab-page-3" onclick="showTab('page-3')" style="border-color: rgba(197, 168, 92, 0.3);">⚙️ หลังบ้าน</button>
+    </div>
+
+    <div id="page-1" class="tab-content active">
+        <div class="panel">
+            <div class="panel-title">📅 ตารางการเรียนการสอน (คลาสเวลา 20:00 - 21:00 น.)</div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 20%;">วันเรียน</th>
+                        <th style="width: 25%;">เวลาประจำ</th>
+                        <th style="width: 55%;">วิชาที่เปิดสอน / กิจกรรม</th>
+                    </tr>
+                </thead>
+                <tbody id="view-schedule-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="page-2" class="tab-content">
+        <div class="panel">
+            <div class="panel-title">👗 คลังรวมรหัสชุดและไอเทมแฟชั่นตัวละคร</div>
+            
+            <div class="search-filter-row">
+                <div class="filter-dropdown-wrapper">
+                    <button class="dropdown-trigger-btn" id="outfit-dropdown-trigger" onclick="toggleDropdown('outfit-dropdown-menu', 'outfit-dropdown-trigger')">
+                        <span id="selected-outfit-label">✨ เลือกหมวดหมู่: ทั้งหมด</span>
+                        <span class="dropdown-arrow-icon">▼</span>
+                    </button>
+                    <div class="dropdown-menu-list" id="outfit-dropdown-menu"></div>
+                </div>
+                
+                <div class="search-input-wrapper">
+                    <input type="text" id="search-outfit-input" placeholder="🔍 ค้นหาด้วยตัวเลข หรือตัวอักษร..." oninput="renderPage2()">
+                </div>
+            </div>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 15%;">เลขชุด</th>
+                        <th style="width: 25%;">หมวดหมู่</th>
+                        <th style="width: 60%;">รายละเอียดเครื่องแต่งกาย</th>
+                    </tr>
+                </thead>
+                <tbody id="view-outfit-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="page-4" class="tab-content">
+        <div class="panel">
+            <div class="panel-title">🎭 คลังข้อมูลท่าทางและแอนิเมชันตัวละคร (Emotes)</div>
+            
+            <div class="search-filter-row">
+                <div class="filter-dropdown-wrapper">
+                    <button class="dropdown-trigger-btn" id="emote-dropdown-trigger" onclick="toggleDropdown('emote-dropdown-menu', 'emote-dropdown-trigger')">
+                        <span id="selected-emote-label">✨ ประเภทท่าทาง: ทั้งหมด</span>
+                        <span class="dropdown-arrow-icon">▼</span>
+                    </button>
+                    <div class="dropdown-menu-list" id="emote-dropdown-menu"></div>
+                </div>
+
+                <div class="search-input-wrapper">
+                    <input type="text" id="search-emote-input" placeholder="🔍 ค้นหาด้วยตัวเลข หรือตัวอักษร..." oninput="renderPage4()">
+                </div>
+            </div>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 15%;">เลขท่าทาง</th>
+                        <th style="width: 25%;">ประเภท</th>
+                        <th style="width: 60%;">ชื่อสัญลักษณ์ / คำสั่งท่าทาง</th>
+                    </tr>
+                </thead>
+                <tbody id="view-emote-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+ <div id="page-3" class="tab-content">
+        <div class="panel">
+            <div class="panel-title">⚙️ Control Panel (แผงจัดการเพิ่มและลบข้อมูลระบบ)</div>
+            
+            <div class="admin-layout-wrapper">
+                <div class="admin-row-grid">
+                    
+                    <div class="admin-section" id="sec-admin-schedule">
+                        <div class="admin-section-header" onclick="toggleAdminSection('sec-admin-schedule')">
+                            <h3>📅 เพิ่มคลาสเรียนประจำวัน</h3>
+                            <span class="admin-section-toggle-icon">▼</span>
+                        </div>
+                        <div class="admin-section-content">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>วันประจำสัปดาห์</label>
+                                    <select id="in-day">
+                                        <option value="จันทร์">วันจันทร์</option>
+                                        <option value="อังคาร">วันอังคาร</option>
+                                        <option value="พุธ">วันพุธ</option>
+                                        <option value="พฤหัสบดี">วันพฤหัสบดี</option>
+                                        <option value="ศุกร์">วันศุกร์</option>
+                                        <option value="เสาร์">วันเสาร์</option>
+                                        <option value="อาทิตย์">วันอาทิตย์</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="flex: 2;">
+                                    <label>ชื่อวิชาเวทมนตร์</label>
+                                    <input type="text" id="in-subject" placeholder="ระบุชื่อวิชาความรู้...">
+                                </div>
+                                <button class="btn btn-add" onclick="addSchedule()">บันทึก</button>
+                            </div>
+                            <table class="data-table" style="font-size: 12.5px;"><tbody id="admin-schedule-body"></tbody></table>
+                        </div>
+                    </div>
+
+                    <div class="admin-section" id="sec-admin-category">
+                        <div class="admin-section-header" onclick="toggleAdminSection('sec-admin-category')">
+                            <h3>🛠️ โครงสร้างหมวดเสื้อผ้า</h3>
+                            <span class="admin-section-toggle-icon">▼</span>
+                        </div>
+                        <div class="admin-section-content">
+                            <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px;">
+                                <input type="text" id="in-new-category" placeholder="ระบุชื่อหมวดหมู่เสื้อผ้าใหม่...">
+                                <button class="btn btn-add" onclick="addNewCategory()">➕ เพิ่มหมวดหมู่</button>
+                            </div>
+                            <ul id="admin-category-list" style="list-style: none; display: flex; flex-direction: column; gap: 5px;"></ul>
+                        </div>
+                    </div>
+
+                    <div class="admin-section" id="sec-admin-emote-cat" style="border-color: rgba(41, 182, 246, 0.3);">
+                        <div class="admin-section-header" onclick="toggleAdminSection('sec-admin-emote-cat')">
+                            <h3 style="color: var(--blue-glow);">📂 จัดการหมวดหมู่ท่าทาง</h3>
+                            <span class="admin-section-toggle-icon">▼</span>
+                        </div>
+                        <div class="admin-section-content">
+                            <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px;">
+                                <input type="text" id="in-new-emote-cat" placeholder="ระบุชื่อหมวดหมู่ท่าทางใหม่...">
+                                <button class="btn btn-add" style="background: rgba(41, 182, 246, 0.15); border-color: var(--blue-glow);" onclick="addNewEmoteCategory()">➕ เพิ่มหมวดหมู่ท่าทาง</button>
+                            </div>
+                            <ul id="admin-emote-cat-list" style="list-style: none; display: flex; flex-direction: column; gap: 5px;"></ul>
+                        </div>
+                    </div>
+
+                    <div class="admin-section" id="sec-admin-outfit">
+                        <div class="admin-section-header" onclick="toggleAdminSection('sec-admin-outfit')">
+                            <h3>👗 เพิ่มคอสตูมแฟชั่นเข้าคลังชุด</h3>
+                            <span class="admin-section-toggle-icon">▼</span>
+                        </div>
+                        <div class="admin-section-content">
+                            <div class="form-row">
+                                <div class="form-group" style="flex: 0.5; min-width: 70px;">
+                                    <label>เลขชุด</label>
+                                    <input type="text" id="in-outfit-id" placeholder="01">
+                                </div>
+                                <div class="form-group">
+                                    <label>หมวดหมู่คลัง</label>
+                                    <select id="in-outfit-cat"></select>
+                                </div>
+                                <div class="form-group" style="flex: 1.5;">
+                                    <label>รายละเอียดรูปร่างไอเทม</label>
+                                    <input type="text" id="in-outfit-desc" placeholder="เช่น เสื้อคลุมยาวสีดำไหมพรม...">
+                                </div>
+                                <button class="btn btn-add" onclick="addOutfit()">บันทึกชุด</button>
+                            </div>
+                            <table class="data-table" style="font-size: 12.5px;"><tbody id="admin-outfit-body"></tbody></table>
+                        </div>
+                    </div>
+
+                    <div class="admin-section" id="sec-admin-emote" style="border-color: rgba(41, 182, 246, 0.3);">
+                        <div class="admin-section-header" onclick="toggleAdminSection('sec-admin-emote')">
+                            <h3 style="color: var(--blue-glow);">🎭 เพิ่มข้อมูลสัญลักษณ์ท่าทาง (Emotes)</h3>
+                            <span class="admin-section-toggle-icon">▼</span>
+                        </div>
+                        <div class="admin-section-content">
+                            <div class="form-row">
+                                <div class="form-group" style="flex: 0.5; min-width: 70px;">
+                                    <label>เลขท่าทาง</label>
+                                    <input type="text" id="in-emote-id" placeholder="เช่น 01">
+                                </div>
+                                <div class="form-group">
+                                    <label>เลือกประเภทท่าทาง</label>
+                                    <select id="in-emote-type"></select>
+                                </div>
+                                <div class="form-group" style="flex: 1.5;">
+                                    <label>ชื่อท่าทาง / คำสั่งเรียกใช้ท่า</label>
+                                    <input type="text" id="in-emote-name" placeholder="เช่น /e dance1 , ท่ากอดอก...">
+                                </div>
+                                <button class="btn btn-add" style="background: rgba(41, 182, 246, 0.15); border-color: var(--blue-glow);" onclick="addEmote()">บันทึกท่าทาง</button>
+                            </div>
+                            <table class="data-table" style="font-size: 12.5px;"><tbody id="admin-emote-body"></tbody></table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>                
+<script type="module">
+    // --- 🔮 ส่วนเชื่อมต่อ Firebase Realtime Database ---
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AizaSyCDKX1EqLAGWfSvy_XqhHoLb0x3PtjJl_U",
+        authDomain: "honeyy-6a191.firebaseapp.com",
+        databaseURL: "https://honeyy-6a191-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "honeyy-6a191",
+        storageBucket: "honeyy-6a191.appspot.com",
+        messagingSenderId: "195895413272",
+        appId: "1:195895413272:web:92a2da8ea6b80e9698516d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // ข้อมูลสถานะ
+    let categories = [], emoteCategories = ["Emote", "Dance Emote"], scheduleData = [], outfitData = [], emoteData = [];
+
+    // ดึงข้อมูลแบบ Real-time
+    onValue(ref(db, 'arcadia'), (snapshot) => {
+        const data = snapshot.val() || {};
+        categories = data.categories || ["ชุดนอก", "ชุดใน", "กางเกง / กระโปรง", "รองเท้า", "สร้อยคอ", "หน้ากาก"];
+        emoteCategories = data.emoteCategories || ["Emote", "Dance Emote"];
+        scheduleData = data.schedule || [];
+        outfitData = data.outfits || [];
+        emoteData = data.emotes || [];
+        renderAll();
+    });
+
+    function saveDataToFirebase() {
+        set(ref(db, 'arcadia'), {
+            categories,
+            emoteCategories,
+            schedule: scheduleData,
+            outfits: outfitData,
+            emotes: emoteData
+        });
+    }
+
+    // --- ส่วนตรรกะระบบจัดการ UI (เดิม) ---
+    window.currentOutfitFilter = "ทั้งหมด";
+    window.currentEmoteFilter = "ทั้งหมด";
+
+    window.showTab = function(tabId) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        document.getElementById('tab-' + tabId).classList.add('active');
+        closeAllDropdowns();
+        renderAll();
+    }
+
+    window.toggleDropdown = function(menuId, triggerId) {
+        const menu = document.getElementById(menuId);
+        const trigger = document.getElementById(triggerId);
+        const isOpen = menu.classList.contains('open');
+        closeAllDropdowns();
+        if (!isOpen) {
+            menu.classList.add('open');
+            trigger.classList.add('active');
+        }
+    }
+
+    window.closeAllDropdowns = function() {
+        document.querySelectorAll('.dropdown-menu-list').forEach(m => m.classList.remove('open'));
+        document.querySelectorAll('.dropdown-trigger-btn').forEach(t => t.classList.remove('active'));
+    }
+
+    window.selectOutfitOption = function(catName) {
+        currentOutfitFilter = catName;
+        document.getElementById("selected-outfit-label").innerText = (catName === "ทั้งหมด") ? "✨ เลือกหมวดหมู่: ทั้งหมด" : `🔮 หมวดหมู่: ${catName}`;
+        closeAllDropdowns();
+        renderPage2();
+    }
+
+    window.selectEmoteOption = function(typeName) {
+        currentEmoteFilter = typeName;
+        document.getElementById("selected-emote-label").innerText = (typeName === "ทั้งหมด") ? "✨ ประเภทท่าทาง: ทั้งหมด" : `🎭 ประเภท: ${typeName}`;
+        closeAllDropdowns();
+        renderPage4();
+    }
+
+    window.toggleAdminSection = function(sectionId) {
+        const section = document.getElementById(sectionId);
+        const isOpen = section.classList.contains('open');
+        document.querySelectorAll('.admin-section').forEach(sec => sec.classList.remove('open'));
+        if (!isOpen) section.classList.add('open');
+    }
+
+    window.naturalSort = function(a, b) {
+        return a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' });
+    }
+
+    // --- ส่วนการเรนเดอร์ ---
+    function renderPage1() {
+        const body = document.getElementById("view-schedule-body");
+        if(!body) return;
+        body.innerHTML = scheduleData.map(item => `<tr><td><span class="day-badge day-${item.day}">วัน${item.day}</span></td><td style="color:var(--accent-gold); font-weight:500;">20:00 - 21:00 น.</td><td>${item.subject}</td></tr>`).join('');
+    }
+
+   window.renderPage2 = function() {
+    const menu = document.getElementById("outfit-dropdown-menu");
+    if(!menu) return;
+    
+    // สร้างเมนู Dropdown
+    let menuHTML = `<button class="dropdown-option-item ${currentOutfitFilter === 'ทั้งหมด' ? 'selected' : ''}" onclick="selectOutfitOption('ทั้งหมด')">✨ ดูทั้งหมด</button>`;
+    categories.forEach(cat => { menuHTML += `<button class="dropdown-option-item ${currentOutfitFilter === cat ? 'selected' : ''}" onclick="selectOutfitOption('${cat}')">📂 ${cat}</button>`; });
+    menu.innerHTML = menuHTML;
+
+    const body = document.getElementById("view-outfit-body");
+    const searchQuery = document.getElementById("search-outfit-input")?.value.toLowerCase().trim() || "";
+    const sortedOutfits = [...outfitData].sort(naturalSort);
+
+    const filtered = sortedOutfits.filter(item => {
+        // เงื่อนไข 1: ตรงตามหมวดหมู่หรือไม่
+        const matchesCategory = currentOutfitFilter === "ทั้งหมด" || item.category === currentOutfitFilter;
+        
+        // เงื่อนไข 2: ตรงกับคำค้นหาหรือไม่ (ถ้าช่องค้นหาว่าง ให้ถือว่าตรงเสมอ)
+        const matchesSearch = searchQuery === "" || 
+                              item.id.toLowerCase().includes(searchQuery) || 
+                              item.desc.toLowerCase().includes(searchQuery);
+
+        // เปลี่ยนเป็น OR (||) ถ้าต้องการค้นหาแบบ "เจอทั้งคลังโดยไม่สนหมวดหมู่ที่เลือก" 
+        // แต่ถ้าต้องการให้กรองในหมวดที่เลือก ให้ใช้ && เหมือนเดิม แต่ต้องแก้บั๊กด้านบนครับ
+        return matchesCategory && matchesSearch;
+    });
+
+    body.innerHTML = filtered.length === 0 ? `<tr><td colspan="3" style="text-align:center; padding:25px;">ไม่มีข้อมูล</td></tr>` : filtered.map(item => `<tr><td style="color:var(--accent-gold);">${item.id}</td><td><span class="cat-badge">${item.category}</span></td><td>${item.desc}</td></tr>`).join('');
+}
+
+    function renderPage4() {
+        const menu = document.getElementById("emote-dropdown-menu");
+        if(!menu) return;
+        let menuHTML = `<button class="dropdown-option-item ${currentEmoteFilter === 'ทั้งหมด' ? 'selected' : ''}" onclick="selectEmoteOption('ทั้งหมด')">✨ ดูทั้งหมด</button>`;
+        emoteCategories.forEach(cat => { menuHTML += `<button class="dropdown-option-item ${currentEmoteFilter === cat ? 'selected' : ''}" onclick="selectEmoteOption('${cat}')">🎭 ${cat}</button>`; });
+        menu.innerHTML = menuHTML;
+        const body = document.getElementById("view-emote-body");
+        const searchQuery = document.getElementById("search-emote-input")?.value.toLowerCase().trim() || "";
+        const sortedEmotes = [...emoteData].sort(naturalSort);
+        const filtered = sortedEmotes.filter(item => {
+            const matchesType = currentEmoteFilter === "ทั้งหมด" || item.type === currentEmoteFilter;
+            const matchesSearch = item.id.toLowerCase().includes(searchQuery) || item.name.toLowerCase().includes(searchQuery);
+            return matchesType && matchesSearch;
+        });
+        body.innerHTML = filtered.length === 0 ? `<tr><td colspan="3" style="text-align:center; padding:25px;">ไม่มีข้อมูล</td></tr>` : filtered.map(item => `<tr><td style="color:var(--blue-glow);">${item.id}</td><td><span class="emote-badge">${item.type}</span></td><td>${item.name}</td></tr>`).join('');
+    }
+
+    function renderPage3() {
+        const catSelect = document.getElementById("in-outfit-cat");
+        if(catSelect) catSelect.innerHTML = categories.map(cat => `<option value="${cat}">${cat}</option>`).join('');
+        const emoteTypeSelect = document.getElementById("in-emote-type");
+        if(emoteTypeSelect) emoteTypeSelect.innerHTML = emoteCategories.map(cat => `<option value="${cat}">${cat}</option>`).join('');
+        
+        document.getElementById("admin-schedule-body").innerHTML = scheduleData.map((item, index) => `<tr><td>วัน${item.day}</td><td>${item.subject}</td><td style="text-align:right;"><button class="btn btn-del" onclick="deleteSchedule(${index})">ลบ</button></td></tr>`).join('');
+        document.getElementById("admin-outfit-body").innerHTML = outfitData.map((item, index) => `<tr><td><b>${item.id}</b></td><td><span class="cat-badge">${item.category}</span></td><td>${item.desc}</td><td style="text-align:right;"><button class="btn btn-del" onclick="deleteOutfit(${index})">ลบ</button></td></tr>`).join('');
+        document.getElementById("admin-emote-body").innerHTML = emoteData.map((item, index) => `<tr><td><b>${item.id}</b></td><td><span class="emote-badge">${item.type}</span></td><td>${item.name}</td><td style="text-align:right;"><button class="btn btn-del" onclick="deleteEmote(${index})">ลบ</button></td></tr>`).join('');
+        
+        document.getElementById("admin-category-list").innerHTML = categories.map((cat, index) => `<li style="display:flex; justify-content:space-between; align-items:center;"><span>🔮 ${cat}</span><button class="btn btn-del" onclick="deleteCategory(${index}, '${cat}')">ลบ</button></li>`).join('');
+        document.getElementById("admin-emote-cat-list").innerHTML = emoteCategories.map((cat, index) => `<li style="display:flex; justify-content:space-between; align-items:center;"><span>🎭 ${cat}</span><button class="btn btn-del" onclick="deleteEmoteCategory(${index}, '${cat}')">ลบ</button></li>`).join('');
+    }
+
+    window.renderAll = function() {
+        renderPage1(); renderPage2(); renderPage4(); renderPage3();
+    }
+
+    // --- ฟังก์ชันบันทึก ---
+    window.addSchedule = function() {
+        const day = document.getElementById("in-day").value;
+        const subject = document.getElementById("in-subject").value.trim();
+        if(!subject) return alert("กรุณาระบุชื่อวิชา");
+        scheduleData.push({ day, subject });
+        saveDataToFirebase();
+        document.getElementById("in-subject").value = "";
+    }
+
+    window.addOutfit = function() {
+        const id = document.getElementById("in-outfit-id").value;
+        const category = document.getElementById("in-outfit-cat").value;
+        const desc = document.getElementById("in-outfit-desc").value.trim();
+        if(!id || !desc) return alert("กรุณาระบุข้อมูลให้ครบ");
+        outfitData.push({ id, category, desc });
+        saveDataToFirebase();
+    }
+
+    window.addEmote = function() {
+        const id = document.getElementById("in-emote-id").value;
+        const type = document.getElementById("in-emote-type").value;
+        const name = document.getElementById("in-emote-name").value.trim();
+        if(!id || !name) return alert("กรุณาระบุข้อมูลให้ครบ");
+        emoteData.push({ id, type, name });
+        saveDataToFirebase();
+    }
+
+    window.deleteSchedule = function(i) { scheduleData.splice(i, 1); saveDataToFirebase(); }
+    window.deleteOutfit = function(i) { outfitData.splice(i, 1); saveDataToFirebase(); }
+    window.deleteEmote = function(i) { emoteData.splice(i, 1); saveDataToFirebase(); }
+    window.deleteCategory = function(i, cat) { categories.splice(i, 1); outfitData = outfitData.filter(item => item.category !== cat); saveDataToFirebase(); }
+    window.addNewCategory = function() {
+        const cat = document.getElementById("in-new-category").value.trim();
+        if(cat && !categories.includes(cat)) { categories.push(cat); saveDataToFirebase(); }
+    }
+    window.addNewEmoteCategory = function() {
+        const cat = document.getElementById("in-new-emote-cat").value.trim();
+        if(cat && !emoteCategories.includes(cat)) { emoteCategories.push(cat); saveDataToFirebase(); renderAll(); }
+    }
+    window.deleteEmoteCategory = function(i, cat) { emoteCategories.splice(i, 1); emoteData = emoteData.filter(item => item.type !== cat); saveDataToFirebase(); renderAll(); }
+
+    window.onload = function() {
+        renderAll();
+        toggleAdminSection('sec-admin-schedule');
+    };
+</script>
+</body>
+</html>
